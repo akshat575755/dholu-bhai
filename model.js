@@ -16,7 +16,7 @@ function kit() {
 const RED = 0xe0283c, RED2 = 0xb81a30, FUR = 0xfffaf2, GOLD = 0xffc93c, BOOT = 0x5a2b2a;
 const onFace = (x, y, a = .441, b = .395, c = .403) => c * Math.sqrt(Math.max(0, 1 - (x / a) ** 2 - (y / b) ** 2));
 
-function girl() {
+function makeGirl() {
   const { add, group, ball, pill, ring, disc, spin, rod } = kit(), SKIN = 0xf0b48c, HAIR = 0x4b2a3a, HAIR2 = 0x5f3648, KNIT = 0xfff1e0, LEAF = 0x1f8a5f;
   const root = new THREE.Group(), J = { root }, body = J.body = group(root, 0, .56, 0);
   // top, full skirt and fur trims
@@ -76,7 +76,7 @@ function girl() {
   return { J, stool, cup, candy };
 }
 
-function santa() {
+function makeSanta() {
   const { add, group, ball, pill, ring, disc, spin, rod } = kit(), SKIN = 0xf2b391, HAIR = 0xffffff, GLOVE = 0x1f8a5f, DARK = 0x33202a;
   const root = new THREE.Group(), J = { root }, body = J.body = group(root, 0, .42, 0);
   add(body, spin([[0, -.12], [.36, -.11], [.45, .04], [.455, .22], [.38, .46], [.24, .62], [0, .66]]), RED, [0, 0, 0], { s: [1, 1, .9] });
@@ -101,5 +101,5 @@ function santa() {
   add(bag, new THREE.CircleGeometry(.075, 5), GOLD, [0, -.27, .178], { flat: 1, r: [0, 0, PI / 2] });
   return { J, bag };
 }
-window.Models = { girl, santa };
+window.Models = { girl: makeGirl, santa: makeSanta };
 }
