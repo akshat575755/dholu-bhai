@@ -1,2 +1,2 @@
-{ "name": "dholu-bhai-desktop-pet", "version": "0.4.0", "description": "A small 3D friend who sits on your windows", "main": "main.js", "private": true, "license": "MIT",
+{ "name": "mishti-desktop-pet", "version": "0.5.0", "description": "A small 3D girl who sits on your windows, and a Santa who throws toffees", "main": "main.js", "private": true, "license": "MIT",
   "scripts": { "start": "electron ." }, "dependencies": { "three": "0.160.1" }, "devDependencies": { "electron": "^45.0.0" } }

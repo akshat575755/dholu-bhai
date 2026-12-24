@@ -22,6 +22,8 @@ const S = {
   freeze(t) { noise(t, .5, 'highpass', 3000, 9000, .16, 1, .2); [1570, 2093, 2637, 3136].forEach((f, i) => tone(t + i * .06, .5, f, f, .12)); },
   whoosh(t) { noise(t, .6, 'bandpass', 250, 1400, 2.2, .8, .15); noise(t + .1, .6, 'lowpass', 500, 120, 1.5, 1, .1); },
   sizzle(t) { noise(t, 1.1, 'highpass', 5200, 3000, .5, 1, .01); for (let i = 0; i < 14; i++) noise(t + r(0, .9), .02, 'bandpass', r(1500, 5000), 1200, r(.2, .5), 3); tone(t, .18, 420, 880, .16, 'square', .01); },
+  jingle(t) { for (let i = 0; i < 6; i++) { const k = t + i * .075, f = [2093, 2637, 3136, 2637, 3136, 4186][i]; tone(k, .22, f, f, .16); noise(k, .05, 'highpass', 7000, 8000, .12); } },
+  munch(t) { for (let i = 0; i < 4; i++) noise(t + i * .24, .07, 'bandpass', r(900, 1500), 500, .5, 1.5); },
   thud(t) { tone(t, .16, 150, 45, .9); noise(t, .06, 'lowpass', 700, 200, .5); }
 };
 window.Sound = { play(n, x) { try { if (ready() && S[n]) S[n](ac.currentTime + .01, x); } catch {} }, get on() { return on; }, set on(v) { on = v; }, S,

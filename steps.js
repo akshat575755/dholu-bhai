@@ -76,7 +76,7 @@ class Step {
       return;
     }
     if (!here) { this.move(0, 0); return; }
-    this.age += dt;
+    this.age += dt; pet.cold = .3; if (Math.random() < dt * 9) smoke(this.world.parent, pet.x + rnd(-34, 34), this.y - rnd(0, pet.size * .7), '#fff');
     if (this.said < 1) { this.said = 1; pet.fallLine = null; pet.say(line('ice'), 1.5); }
     if (this.age > 1) {
       if (this.said < 2) { this.said = 2; Sound.play('crack'); this.shards(2, 60); }
@@ -103,8 +103,8 @@ class Step {
   shatter(pet) { Sound.play('shatter'); this.shards(Math.min(22, 10 + this.w / 20 | 0), 110); this.gone(true); pet.fallLine = line('iceFall'); pet.dropFrom(this.id); }
   gone(keepPlatform) { this.el.remove(); this.world.steps = this.world.steps.filter(s => s !== this); if (!keepPlatform) this.world.pet.removePlatform(this.id); }
 }
-function smoke(parent, x, y) {
-  const s = document.createElement('i'), r = rnd(9, 17); s.style.cssText = `position:absolute;left:${x - r / 2}px;top:${y - r / 2}px;width:${r}px;height:${r}px;border-radius:50%;background:#6b5560;z-index:51;pointer-events:none`; parent.append(s);
+function smoke(parent, x, y, color = '#6b5560') {
+  const s = document.createElement('i'), r = color === '#fff' ? rnd(4, 8) : rnd(9, 17); s.style.cssText = `position:absolute;left:${x - r / 2}px;top:${y - r / 2}px;width:${r}px;height:${r}px;border-radius:50%;background:${color};z-index:51;pointer-events:none`; parent.append(s);
   s.animate([{ transform: 'scale(.5)', opacity: .75 }, { transform: `translate(${rnd(-22, 22)}px,${rnd(-75, -40)}px) scale(1.9)`, opacity: 0 }], { duration: rnd(700, 1200), easing: 'ease-out' }).onfinish = () => s.remove();
 }
 
@@ -157,7 +157,7 @@ class StepWorld {
   // A step somewhere free, for the buttons and spoken commands.
   spawn(kind) {
     const W = this.parent.clientWidth, w = Math.min(200, W * .46), lo = this.pet.size * 1.35, hi = Math.max(lo + 40, this.pet.floorY - 110); let best, room = -1;
-    for (let i = 0; i < 30; i++) { const x = rnd(8, W - w - 8), y = this.fitY(rnd(lo, Math.min(hi, lo + 260))), d = Math.min(999, ...this.pet.platforms.map(p => Math.abs(p.y - y) + Math.max(0, Math.abs(p.x + p.w / 2 - x - w / 2) - (p.w + w) / 2) * 1.5)); if (d > room) { room = d; best = [x, y]; } }
+    for (let i = 0; i < 30; i++) { const x = rnd(8, W - w - 8), y = this.fitY(rnd(lo, Math.max(lo + 40, hi - 70))), d = Math.min(999, ...this.pet.platforms.map(p => Math.abs(p.y - y) * (p.kind ? 1 : 2) + Math.max(0, Math.abs(p.x + p.w / 2 - x - w / 2) - (p.w + w) / 2) * 1.5)); if (d > room) { room = d; best = [x, y]; } }
     return this.add(kind, ...best, w);
   }
   swap(s, kind) { if (s.kind === kind) return; if (kind === 'fire') s.swapped = true; s.setKind(kind); Sound.play(kind === 'ice' ? 'freeze' : 'whoosh'); if (this.pet.on !== s.id) this.pet.goTo(s.id); }

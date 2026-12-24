@@ -16,9 +16,8 @@ function createWindow() {
   screen.on('display-metrics-changed', () => win.setBounds(screen.getPrimaryDisplay().workArea));
 }
 ipcMain.on('solid', (_, v) => win.setIgnoreMouseEvents(!v, { forward: true }));
-ipcMain.on('typing', (_, v) => { win.setFocusable(v); if (v) win.focus(); else { win.blur(); win.setAlwaysOnTop(true, 'floating'); } });
 
-// Front-to-back window list -> top edges Dholu can sit on.
+// Front-to-back window list -> top edges Mishti can sit on.
 function toPlatforms(list) {
   const a = screen.getPrimaryDisplay().workArea, w = list.filter(o => o.pid !== process.pid && o.w > 90 && o.h > 60);
   return w.filter((o, i) => {
@@ -40,18 +39,19 @@ function watchWindows() {
 }
 function createTray() {
   tray = new Tray(nativeImage.createEmpty());
-  if (process.platform === 'darwin') tray.setTitle('Dholu Bhai');
-  tray.setToolTip('Dholu');
+  if (process.platform === 'darwin') tray.setTitle('Mishti');
+  tray.setToolTip('Mishti');
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: 'Draw a step', accelerator: 'Control+Alt+I', registerAccelerator: false, click: () => cmd('draw') },
-    { label: 'Talk to Dholu Bhai', accelerator: 'Control+Alt+B', registerAccelerator: false, click: () => cmd('ask') },
+    { label: 'Tell Mishti', submenu: ['Baraf pe kood!', 'Aag pe kood!', 'Santa ke paas jao', 'Naacho!', 'Joke sunao', 'Kaisi ho?', 'Isko aag bana do', 'Neeche aao'].map(label => ({ label, click: () => cmd('tell', label) })) },
+    { label: 'Santa and snow', type: 'checkbox', checked: true, click: i => cmd('winter', i.checked) },
     { label: 'Voice and sounds', type: 'checkbox', checked: true, click: i => cmd('sound', i.checked) },
-    { label: 'Knock him down', click: () => cmd('drop') },
+    { label: 'Knock her down', click: () => cmd('drop') },
     { label: 'Size', submenu: [['Small', 95], ['Medium', 130], ['Large', 180]].map(([label, v]) => ({ label, type: 'radio', checked: v === 130, click: () => cmd('size', v) })) },
     { label: 'Water reminder every 45 min', type: 'checkbox', checked: true, click: i => { water = i.checked; } },
     { type: 'separator' }, { label: 'Quit', click: () => app.quit() }
   ]));
 }
-app.whenReady().then(() => { app.dock?.hide(); createWindow(); createTray(); globalShortcut.register('Control+Alt+I', () => cmd('draw')); globalShortcut.register('Control+Alt+B', () => cmd('ask')); win.webContents.once('did-finish-load', watchWindows); setInterval(() => water && cmd('water'), 45 * 60e3); });
+app.whenReady().then(() => { app.dock?.hide(); createWindow(); createTray(); globalShortcut.register('Control+Alt+I', () => cmd('draw')); win.webContents.once('did-finish-load', watchWindows); setInterval(() => water && cmd('water'), 45 * 60e3); });
 app.on('before-quit', () => { quitting = true; globalShortcut.unregisterAll(); watcher?.kill(); });
 module.exports = { toPlatforms };
