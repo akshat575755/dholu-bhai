@@ -2,7 +2,7 @@
 
 A small 3D girl for kids to play with (and grown-ups too). On a computer she sits on your windows. Jump her onto ice and fire, then let her have a toffee break with Santa. She talks in Hindi.
 
-**Play now, nothing to install:** https://akshat575755.github.io/dholu-bhai/
+**Play now, nothing to install:** https://akshat575755.github.io/mishti-ki-masti/
 
 ## How to play
 - **Swipe sideways with two fingers** to make a step, or press **Baraf** (ice) or **Aag** (fire). Swipes alternate between the two.
