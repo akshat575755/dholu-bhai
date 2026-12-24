@@ -14,7 +14,7 @@ mishti.onCommand((name, v) => {
   if (name === 'say') pet.say(v, 6);
   if (name === 'water') pet.say(line('water'), 8);
   if (name === 'draw') armed ? disarm() : arm();
-  if (name === 'tell') talk.tell(v);
+  if (name === 'tell') talk.ask(v);
   if (name === 'winter') { santa.show(v); snow.show(v); }
   if (name === 'sound') { Sound.on = Voice.on = v; if (!v) Voice.hush(); }
   if (name === 'drop') pet.drop();

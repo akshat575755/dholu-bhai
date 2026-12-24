@@ -15,11 +15,12 @@ class Santa {
     this.hit.addEventListener('pointerup', e => { if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 12) this.gift(); down = null; });
     pet.companions.push(this); pet.santa = this;
   }
-  say(text) { if (this.mode === 'gift') return; this.bubble.textContent = text; this.sayT = 2.8; Voice?.speak(text, true, 'santa'); }
+  say(text) { if (this.mode === 'gift' || Voice.busy) return; this.bubble.textContent = text; Voice.speak(text, 'santa'); this.sayT = Voice.left; }   // never talks over Mishti
   toss(n, at) { if (this.mode !== 'walk') return; this.mode = 'throw'; this.t = 0; this.n = n; this.at = at; this.thrown = false; }
   // Someone tapped him: a big "Ho! Ho! Ho!", then a toffee out of the packet, just for them.
   gift() {
-    if (this.mode === 'gift') return; this.mode = 'gift'; this.t = 0; this.shown = 0; this.pop = 0; const text = line('santaGift'); this.sayT = 0; this.later = text; Voice?.speak(text, false, 'santa'); Sound.play('jingle');
+    if (this.mode === 'gift') return; if (Voice.busy) { this.wantGift = 8; this.nod = .9; return; }                 // she is talking: he waves, and gives it right after
+    this.wantGift = 0; this.mode = 'gift'; this.t = 0; this.shown = 0; this.pop = 0; const text = line('santaGift'); this.sayT = 0; this.later = text; Voice.speak(text, 'santa'); Sound.play('jingle');
     this.prize = pick(COLORS);
   }
   gifting() {                                           // the parts of the gift that live on the page
@@ -52,7 +53,7 @@ class Santa {
   eat(s, fade) { this.sweets = this.sweets.filter(q => q !== s); if (fade) s.el.animate([{ opacity: 1 }, { opacity: 0 }], 400).onfinish = () => s.el.remove(); else s.el.remove(); }
   nearest(x) { return this.sweets.filter(s => s.down).sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0]; }
   step(dt) {
-    this.t += dt; this.clock += dt; this.sayT -= dt; this.cool -= dt; const W = this.parent.clientWidth, pad = this.size * .36, near = this.pet.treat && Math.abs(this.pet.x - this.x) < 130 && !this.pet.on;
+    this.t += dt; this.clock += dt; this.sayT -= dt; this.cool -= dt; this.nod = Math.max(0, (this.nod || 0) - dt); if (this.wantGift > 0) { this.wantGift -= dt; if (!Voice.busy && !this.pet.later) this.gift(); } if (Voice.busy && Voice.who === 'santa' && this.mode !== 'gift') this.sayT = Math.max(this.sayT, .25); const W = this.parent.clientWidth, pad = this.size * .36, near = this.pet.treat && Math.abs(this.pet.x - this.x) < 130 && !this.pet.on;
     this.x = Math.max(pad, Math.min(W - pad, this.x)); let yaw = 1.0 * this.dir, walking = false;
     if (this.mode === 'gift') { yaw = 0; this.gifting(); }
     else if (this.mode === 'throw') {
@@ -62,7 +63,7 @@ class Santa {
     } else if (near) yaw = Math.sign(this.pet.x - this.x) * .75;
     else {
       walking = true; this.x += this.dir * 36 * this.size / 150 * dt; if (this.x <= pad + 1) this.dir = 1; if (this.x >= W - pad - 1) this.dir = -1;
-      if (this.t > this.wait) { this.toss(2 + (Math.random() * 2 | 0)); if (Math.random() < .4 && this.pet.sayT < 0) this.say(line('santa')); }
+      if (this.t > this.wait) { this.toss(2 + (Math.random() * 2 | 0)); if (Math.random() < .4 && this.pet.sayT < 0 && this.pet.state === 'sit' && !this.pet.on && !this.pet.wish.length && !window.talk?.queue.length) this.say(line('santa')); }
     }
     for (const s of [...this.sweets]) {
       s.age += dt; if (s.age > 40) { this.eat(s, true); continue; }
@@ -78,7 +79,7 @@ class Santa {
       else if (t < 1.1) { P.shR = -.8; P.zR = .75; P.elR = -1.3; P.hx = .3; P.shL = -.9; P.elL = -1.1; }      // into the packet
       else { P.shR = -1.35; P.zR = .35; P.elR = -.25; P.hz = .08; P.hx = -.05; P.roll = Math.sin(t * 5) * .03; }                               // "this is for you"
     } else if (this.mode === 'throw') { if (this.t < .5) { P.shR = -.9; P.zR = .55; P.elR = -1.2; P.hx = .25; P.shL = -.8; P.elL = -1; } else { P.shR = -2.7; P.zR = -.35; P.elR = -.1; P.hx = -.15; } }
-    else if (near) { P.shR = -2.5 + Math.sin(T * 7) * .25; P.zR = -.4; }
+    else if (near || this.nod > 0) { P.shR = -2.5 + Math.sin(T * 7) * .25; P.zR = -.4; }
     for (const n in P) q[n] = (q[n] ?? P[n]) + (P[n] - (q[n] ?? P[n])) * k;
     const J = this.J; J.shL.rotation.set(q.shL, 0, q.zL); J.shR.rotation.set(q.shR, 0, q.zR); J.elL.rotation.x = q.elL; J.elR.rotation.x = q.elR; J.hipL.rotation.x = q.hipL; J.hipR.rotation.x = q.hipR; J.head.rotation.set(q.hx, q.hy, -q.roll * .7); J.root.rotation.set(0, q.yaw, q.roll); J.root.position.y = q.lift; this.yaw = q.yaw; J.body.scale.y = 1 + (this.mode === 'gift' && this.t < 1 ? Math.sin(this.t * 26) * .035 : Math.sin(T * 2) * .008); J.tip.rotation.z = Math.sin(T * 5.2 + 1) * .1;
     const blink = T % 3.7 < .12 ? .1 : 1; for (const e of J.eyes) e.scale.y = blink; J.mouth.scale.y = this.sayT > .6 || (this.mode === 'gift' && this.t < 1) ? .35 + Math.abs(Math.sin(T * 9)) * .9 : .45;

@@ -76,7 +76,8 @@ class Step {
       return;
     }
     if (!here) { this.move(0, 0); return; }
-    this.age += dt; pet.cold = .3; if (Math.random() < dt * 9) smoke(this.world.parent, pet.x + rnd(-34, 34), this.y - rnd(0, pet.size * .7), '#fff');
+    if (this.said < 1 && Voice.busy) return;               // let her finish, then the ice starts counting
+    const hold = this.age + dt >= LIFE && Voice.busy && (this.held = (this.held || 0) + dt) < 9; if (!hold) this.age += dt; pet.cold = .3; if (Math.random() < dt * 9) smoke(this.world.parent, pet.x + rnd(-34, 34), this.y - rnd(0, pet.size * .7), '#fff');
     if (this.said < 1) { this.said = 1; pet.fallLine = null; pet.say(line('ice'), 1.5); }
     if (this.age > 1) {
       if (this.said < 2) { this.said = 2; Sound.play('crack'); this.shards(2, 60); }
@@ -85,7 +86,7 @@ class Step {
       if (this.age > 2.55 && this.said < 5) { this.said = 5; Sound.play('crack', true); }
       pet.scare = .2; const j = this.age > 2 ? 2.4 : 1; this.move(rnd(-j, j), rnd(0, j * .5)); this.draw();
     }
-    if (this.age >= LIFE) this.shatter(pet);
+    if (this.age >= LIFE && !hold) this.shatter(pet);
   }
   shards(n, fall) {                                     // throw copies of random pieces of the slab
     for (let i = 0; i < n; i++) {

@@ -39,11 +39,11 @@ function watchWindows() {
 }
 function createTray() {
   tray = new Tray(nativeImage.createEmpty());
-  if (process.platform === 'darwin') tray.setTitle('Mishti');
+  if (process.platform === 'darwin') tray.setTitle('Mishti Ki Masti');
   tray.setToolTip('Mishti');
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: 'Draw a step', accelerator: 'Control+Alt+I', registerAccelerator: false, click: () => cmd('draw') },
-    { label: 'Tell Mishti', submenu: ['Baraf pe kood!', 'Aag pe kood!', 'Santa ke paas jao', 'Naacho!', 'Joke sunao', 'Kaisi ho?', 'Isko aag bana do', 'Neeche aao'].map(label => ({ label, click: () => cmd('tell', label) })) },
+    { label: 'Tell Mishti', submenu: ['Baraf pe kood!', 'Aag pe kood!', 'Santa ke paas jao', 'Naacho!', 'Joke sunao', 'Paheli poocho', 'Kaisi ho?', 'Isko aag bana do', 'Neeche aao'].map(label => ({ label, click: () => cmd('tell', label) })) },
     { label: 'Santa and snow', type: 'checkbox', checked: true, click: i => cmd('winter', i.checked) },
     { label: 'Voice and sounds', type: 'checkbox', checked: true, click: i => cmd('sound', i.checked) },
     { label: 'Knock her down', click: () => cmd('drop') },

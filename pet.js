@@ -31,10 +31,10 @@ class Pet {
     this.renderer.setSize(c, c); this.hit.style.width = s * .62 + 'px'; this.hit.style.height = s + 'px';
   }
   set(state) { this.state = state; this.t = 0; this.dur = { sit: rnd(16, 30), idle: rnd(1.2, 2.5), splat: .9, angry: 2.8, burn: .85, dance: 5, plead: 2.6, eat: 2.1 }[state]; }
-  say(text, secs = 2.6, soft) {                         // soft: show it, but don't talk over himself
-    if (performance.now() < (this.quietUntil || 0) && !['burn', 'fall'].includes(this.state)) return;
-    this.bubble.textContent = text; this.sayT = Math.max(secs, text.length * .062); this.talkT = Math.min(3.5, text.length * .06); window.Voice?.speak(text, soft);
-    if (this.santa) this.santa.sayT = Math.min(this.santa.sayT, .2);
+  // She always finishes a line before the next. soft: skip it if someone is talking. Otherwise it waits its turn.
+  say(text, secs = 2.6, soft) {
+    if (Voice.busy) { if (!soft) this.later = { text, secs, ttl: 7 }; return; }
+    this.later = null; this.bubble.textContent = text; Voice.speak(text); this.sayT = Math.max(secs, Voice.left);
   }
   hopUp() { this.hop = .25; this.hops = 2; }
   dance() {                                             // puts the stool and chai down first
@@ -57,7 +57,7 @@ class Pet {
     if (p.y < this.size * .8 || this.x < p.x - 4 || this.x > p.x + p.w + 4) this.drop();
   }
   // Steps we made ourselves (ice, fire). He heads for new ones first.
-  addPlatform(p) { this.extra.push(p); this.platforms = [...this.platforms, p]; this.wish.push(p.id); if (this.treat && this.state !== 'plead') this.say(line('busy'), 2.2, true); }
+  addPlatform(p) { this.extra.push(p); this.platforms = [...this.platforms, p]; this.wish.push(p.id); }
   removePlatform(id) {
     this.extra = this.extra.filter(p => p.id !== id); this.platforms = this.platforms.filter(p => p.id !== id); this.wish = this.wish.filter(i => i !== id);
     if (this.on === id && !['fall', 'drag', 'jump'].includes(this.state)) this.drop();
@@ -86,9 +86,9 @@ class Pet {
   }
   // Told to go somewhere: do it now if he is free, else as soon as he is.
   goTo(id) {
-    const free = ['sit', 'idle', 'walk'].includes(this.state); if (free && this.props === 'use') this.props = 'carry';
-    if (id === 'floor') { if (free && this.on) { this.wish = []; this.goal = 'floor'; this.tx = this.x; this.leap(); } return; }
-    this.wish = [id, ...this.wish.filter(i => i !== id)]; if (free) this.choose();
+    const free = ['sit', 'idle', 'walk'].includes(this.state);
+    if (id === 'floor') { if (free && this.on) { this.wish = []; this.goal = 'floor'; this.tx = this.x; if (this.props === 'use') this.props = 'carry'; this.leap(); } return; }
+    this.wish = [id, ...this.wish.filter(i => i !== id)]; this.go = true;   // step() sends her off once she has finished talking
   }
   drop(vx = 0) {
     if (this.props === 'use' || this.props === 'carry') {
@@ -115,7 +115,7 @@ class Pet {
     h.addEventListener('pointerdown', e => { d = { x: e.clientX, y: e.clientY, moved: false, t: performance.now() }; h.setPointerCapture(e.pointerId); e.preventDefault(); });
     h.addEventListener('pointermove', e => {
       if (!d) return;
-      if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) > 7) { d.moved = true; this.fallTo = null; if (this.props !== 'free') this.drop(); this.set('drag'); this.say(line('lift'), 1.6); h.style.cursor = 'grabbing'; }
+      if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) > 7) { d.moved = true; this.fallTo = null; if (this.props !== 'free') this.drop(); this.set('drag'); this.say(line('lift'), 1.6, true); h.style.cursor = 'grabbing'; }
       if (d.moved) { const r = rect(); this.held = { x: e.clientX - r.left, y: e.clientY - r.top + this.size * .85 }; }
     });
     this.cancelHold = () => { const m = d?.moved; d = null; this.held = null; if (m) { this.on = null; this.fromY = this.y; this.vx = this.vy = 0; this.set('fall'); } };
@@ -127,15 +127,15 @@ class Pet {
     h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up);
   }
   poke() {
-    if (this.treat) return this.say(line('busy'), 2);
+    if (this.treat) return this.say(line('busy'), 2, true);
     if (!['sit', 'idle', 'walk'].includes(this.state)) return;
     const n = performance.now(); this.pokes = n - (this.pokeT || 0) < 2500 ? this.pokes + 1 : 1; this.pokeT = n; this.hop = .25;
-    if (this.pokes >= 4) { this.pokes = 0; this.say(line('angry')); this.mad = 2.4; } else this.say(line('poke'), 2);
+    if (this.pokes >= 4) { this.pokes = 0; this.say(line('patience'), 2.6, true); } else this.say(line('poke'), 2, true);
   }
 
   // Toffee break: down to the ground, over to Santa, three toffees, then ready to play again.
   startTreat(key = 'tired') {
-    if (this.treat || !this.santa) return; this.tire = 0; this.treat = { ate: 0, t: 0 }; this.say(line(key), 3.5);
+    if (this.treat || !this.santa) return; this.tire = 0; this.treat = { ate: 0, t: 0 }; this.wish = this.wish.filter(i => this.extra.some(p => p.id === i)); this.say(line(key), 3.5);
     if (['sit', 'idle', 'walk', 'dance'].includes(this.state)) { this.props = 'none'; this.set('plead'); if (key !== 'tired') this.t = 1.6; }
   }
   seek(dt) {
@@ -144,36 +144,38 @@ class Pet {
     let to = c ? c.x : S.x + side * this.size * .72; if (to < pad || to > W - pad) to = c ? Math.max(pad, Math.min(W - pad, to)) : S.x - side * this.size * .72;
     const d = to - this.x, v = 125 * this.size / 130;
     if (Math.abs(d) > 5) { this.moving = true; this.dir = Math.sign(d); this.x += this.dir * Math.min(v * dt, Math.abs(d)); }
-    else if (c) { S.eat(c); this.set('eat'); this.say(line('eat'), 1.9); window.Sound?.play('munch'); }
-    else { this.dir = Math.sign(S.x - this.x); if (!T.asked) { T.asked = true; this.say(line('ask'), 1.8); } if (this.t > 1) S.give(); }
+    else if (c) { S.eat(c); this.set('eat'); this.say(line('eat'), 1.9, true); window.Sound?.play('munch'); }
+    else { this.dir = Math.sign(S.x - this.x); if (!T.asked) { T.asked = true; this.say(line('ask'), 1.8); } if (this.t > 1 && !Voice.busy) S.give(); }
   }
   endTreat() { this.treat = null; this.tire = 0; this.props = 'carry'; this.set('idle'); this.dur = 2.4; this.t = 0; this.say(line('ready'), 3); }
 
   step(dt) {
+    Voice.tick(dt); const talking = Voice.busy, mine = talking && Voice.who === 'girl'; if (mine) this.sayT = Math.max(this.sayT, .25);
+    if (this.later) { this.later.ttl -= dt; if (!talking) this.say(this.later.text, this.later.secs); else if (this.later.ttl <= 0) this.later = null; }
     for (const c of this.companions) c.step(dt);
     this.t += dt; if (this.treat) this.treat.t += dt; const W = this.canvas.parentElement.clientWidth, pad = this.size * .3, s = this.state;
-    this.sayT -= dt; this.mad = Math.max(0, (this.mad || 0) - dt); this.hop = Math.max(0, (this.hop || 0) - dt); if (!this.hop && this.hops > 0) { this.hops--; this.hop = .25; } this.talkT = Math.max(0, (this.talkT || 0) - dt);
+    this.sayT -= dt; this.mad = Math.max(0, (this.mad || 0) - dt); this.hop = Math.max(0, (this.hop || 0) - dt); if (!this.hop && this.hops > 0) { this.hops--; this.hop = .25; }
     if (this.floorY && !this.on && ['sit', 'idle', 'walk', 'angry', 'splat', 'dance', 'plead', 'seek', 'eat'].includes(s)) this.y = this.floorY;
     this.soot = Math.max(0, (this.soot || 0) - dt / 3.5); if (this.soot > .25 && Math.random() < dt * 14) this.onSmoke?.(this.x + rnd(-14, 14), this.y - this.size * rnd(.05, .4));
     this.scare = Math.max(0, (this.scare || 0) - dt);
     const onStep = this.extra.some(p => p.id === this.on);
     if (this.treat && ['sit', 'idle', 'walk'].includes(s)) { this.props = 'none'; if (this.on) { this.goal = 'floor'; this.tx = this.x; this.leap(); } else this.set('seek'); return this.animate(dt); }
-    if (this.tire >= 3 && this.santa && !onStep && ['sit', 'idle'].includes(s)) { if (this.t > 1.9) this.startTreat(); this.onStep?.(dt); return this.animate(dt); }   // tired: no new steps until the break
-    if (this.wish.length && ['sit', 'idle', 'walk'].includes(s) && !this.extra.some(p => p.id === this.on || (s === 'walk' && p.id === this.goal))) { if (this.props === 'use') this.props = 'carry'; this.choose(); return this.animate(dt); }
+    if (this.tire >= 3 && this.santa && !onStep && ['sit', 'idle'].includes(s)) { if (this.t > 1.2 && !Voice.busy && !this.later) this.startTreat(); this.onStep?.(dt); return this.animate(dt); }   // tired: no new steps until the break
+    if (this.wish.length && !Voice.busy && ['sit', 'idle', 'walk'].includes(s) && (this.go || !this.extra.some(p => p.id === this.on || (s === 'walk' && p.id === this.goal)))) { this.go = false; if (this.props === 'use') this.props = 'carry'; this.choose(); return this.animate(dt); }
     if (s === 'sit') {
       this.x = Math.max(pad, Math.min(W - pad, this.x));
       if (this.t % 7 < dt) this.sip = 1.7;
-      if (this.t % 11 < dt && this.sayT < 0 && Math.random() < .5) this.say(line('chat'));
-      if (this.t > this.dur) { this.props = 'carry'; this.choose(); }
-    } else if (s === 'idle') { if (this.t > this.dur) this.choose(); }
+      if (this.t % 11 < dt && this.sayT < 0 && Math.random() < .5) this.say(line('chat'), 2.6, true);
+      if (this.t > this.dur && !Voice.busy) { this.props = 'carry'; this.choose(); }
+    } else if (s === 'idle') { if (this.t > this.dur && !Voice.busy) this.choose(); }
     else if (s === 'walk') {
       if (this.props === 'free') { this.tx2 = this.free.stool.x; } else this.tx2 = this.tx;
       const v = 95 * this.size / 130, d = this.tx2 - this.x;
-      const p = this.on && this.platforms.find(q => q.id === this.on);
+      const p = this.on && this.platforms.find(q => q.id === this.on), wait = Voice.busy && this.goal !== (this.on || 'floor'); this.hold = false;
       if (Math.abs(d) > 4) { this.dir = Math.sign(d); this.x += this.dir * Math.min(v * dt, Math.abs(d)); }
       else if (this.props === 'free') { this.props = 'carry'; }
-      else this.arrive();
-      if (p && this.state === 'walk' && (this.x < p.x + 6 || this.x > p.x + p.w - 6)) this.leap();
+      else if (wait) this.hold = true; else this.arrive();
+      if (p && this.state === 'walk' && (this.x < p.x + 6 || this.x > p.x + p.w - 6)) { if (wait) { this.hold = true; this.x = Math.max(p.x + 6, Math.min(p.x + p.w - 6, this.x)); } else this.leap(); }   // finish talking, then jump
     } else if (s === 'jump') {
       const k = Math.min(1, this.t / this.jd), g = this.goal === 'floor' ? { y: this.floorY } : this.platforms.find(p => p.id === this.goal);
       if (!g) return this.drop();
@@ -191,13 +193,14 @@ class Pet {
       if (this.vy > 0) for (const p of this.platforms) if ((!aim || p.id === aim) && py <= p.y + 2 && this.y >= p.y && this.x > p.x && this.x < p.x + p.w && (!land || p.y < land.y)) land = p;
       if (land) {
         this.y = land.y; this.on = land.id; this.vx = 0; this.squash = .6; window.Sound?.play('thud'); this.hot = false;
-        if (this.y - this.fromY > this.size * .5) { this.set('splat'); this.say(this.fallLine || line('fall'), 3.8); this.fallLine = null; } else this.set('idle');
+        if (land.kind === 'fire') { this.fallLine = null; this.set('idle'); }                       // straight to "Ouch!"
+        else if (this.y - this.fromY > this.size * .5) { this.set('splat'); this.say(this.fallLine || line('fall'), 3.8); this.fallLine = null; } else this.set('idle');
       }
     } else if (s === 'splat') { if (this.t > this.dur) this.set('angry'); }
-    else if (s === 'plead') { if (this.t > this.dur) this.set('idle'); }
+    else if (s === 'plead') { if (this.t > this.dur && !Voice.busy && !this.later) this.set('idle'); }
     else if (s === 'seek') this.seek(dt);
-    else if (s === 'eat') { if (this.t > this.dur) { if (++this.treat.ate >= 3) this.endTreat(); else this.set('seek'); } }
-    else if (s === 'dance') { if (this.t > this.dur) this.set('idle'); }
+    else if (s === 'eat') { if (this.t > this.dur && !(Voice.busy && Voice.who === 'girl')) { if (++this.treat.ate >= 3) this.endTreat(); else this.set('seek'); } }
+    else if (s === 'dance') { if (this.t > this.dur && !Voice.busy) this.set('idle'); }
     else if (s === 'burn') { if (this.t > this.dur) this.escape(); }
     else if (s === 'angry') { if (this.t > this.dur) this.set('idle'); }
     if (this.props === 'free') for (const o of Object.values(this.free)) {
@@ -226,7 +229,7 @@ class Pet {
       yaw = .38; P.hipL = -1.42 + sin(T * 2.4) * .06; P.hipR = -1.42 - sin(T * 2.4) * .06; P.knL = 1.3 + sin(T * 2.4) * .22; P.knR = 1.3 - sin(T * 2.4) * .22;
       P.shL = -.55; P.elL = -.55; P.shR = -.75; P.elR = -1.0; P.szR = -.05;
       if (this.sip > 0) { this.sip -= dt; if (this.sip > .25) { P.shR = -1.2; P.elR = -1.62; P.szR = .28; P.hx = -.12; P.hy = 0; } }
-    } else if (s === 'walk' || (s === 'seek' && this.moving)) {
+    } else if ((s === 'walk' && !this.hold) || (s === 'seek' && this.moving)) {
       const w = sin(t * 9); yaw = 1.05 * (this.dir || 1); k = 18; P.hipL = w * .6; P.hipR = -w * .6; P.knL = Math.max(0, -sin(t * 9 + .9)) * .8; P.knR = Math.max(0, sin(t * 9 + .9)) * .8;
       P.shL = this.props === 'carry' ? -.5 : -w * .6; P.shR = this.props === 'carry' ? -.7 : w * .6; P.elR = -.9; lift = Math.abs(w) * .035; P.hz = w * .04;
     } else if (s === 'jump') {
@@ -272,7 +275,7 @@ class Pet {
     const cross = face === 'frown' ? .5 : face === 'open' ? -.25 : -.06;
     F.browL.rotation.z = Math.PI / 2 + cross; F.browR.rotation.z = Math.PI / 2 - cross; F.browL.position.y = F.browR.position.y = face === 'frown' ? .1 : face === 'open' ? .16 : .125;
     F.smile.visible = face === 'smile'; F.frown.visible = face === 'frown'; F.open.visible = face === 'open';
-    const talk = (window.Voice?.speaking && Voice.who === 'girl') || this.talkT > 0, chew = s === 'eat' && t > .5;
+    const talk = Voice.busy && Voice.who === 'girl', chew = s === 'eat' && t > .5;
     for (const c of F.cheeks) c.scale.set(1.15 * (chew ? 1.35 + sin(T * 15) * .2 : this.cold > 0 ? 1.4 : 1), .62 * (chew ? 1.4 : this.cold > 0 ? 1.35 : 1), 1);
     this.cold = Math.max(0, (this.cold || 0) - dt);
     const sway = Math.max(-1, Math.min(1, (this.vy && s === 'fall' ? 1 : 0) + Math.abs(sin(t * 9)) * (s === 'walk' || this.moving ? .35 : 0) + (s === 'dance' ? .5 : s === 'jump' || s === 'burn' ? .7 : 0)));   // hair and hat follow the movement

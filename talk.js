@@ -7,6 +7,7 @@ const CHAT = [
   [/(santa|toffee|tofi|सैंटा|सांता|सेंटा|टॉफी|टाफी)/, null, 'treat'],
   [/( na+ch|dance|thumka|नाच|डांस|ठुमका)/, 'dance', 'dance'],
   [/(joke|chutkul|जोक|चुटकुल)/, 'joke'],
+  [/(paheli|riddle|पहेली)/, 'riddle'],
   [/(kaise ho|kaisi ho|kya haal|how are|कैसे ह|कैसी ह|क्या हाल)/, 'how'],
   [/(naam kya|your name|kaun ho|नाम क्या|कौन ह)/, 'name'],
   [/( chai| tea |चाय)/, 'chai'],
@@ -14,7 +15,20 @@ const CHAT = [
   [/( k(?:oo|u)d|jump|hop |uchh?al|कूद|कुद|जंप|उछल)/, 'hop', 'hop']
 ];
 class Talk {
-  constructor(world) { this.world = world; this.pet = world.pet; this.offer = null; }
+  constructor(world) { this.world = world; this.pet = world.pet; this.offer = null; this.queue = []; this.taps = []; this.clock = 0; this.pet.companions.push(this); }
+
+  // Every button press comes here. She finishes what she is doing, then does this.
+  ask(text) { this.tapped(); if (this.queue[this.queue.length - 1] !== text) this.queue.push(text); this.queue = this.queue.slice(-2); }
+  // Too many presses while she is busy: "Thoda sabar karo yaar!"
+  tapped() { this.taps = this.taps.filter(t => this.clock - t < 5); this.taps.push(this.clock); if (this.taps.length >= 3 && this.clock > (this.calm || 0)) { this.impatient = true; this.taps = []; this.calm = this.clock + 9; } }
+  step(dt) {
+    this.clock += dt; const { pet, world } = this; if (Voice.busy || pet.later) return;
+    if (this.impatient && ['sit', 'idle', 'walk', 'seek', 'eat'].includes(pet.state)) { this.impatient = false; return pet.say(line('patience'), 3); }
+    if (!this.queue.length || (!pet.treat && (pet.wish.length || pet.tire >= 3 || !['sit', 'idle'].includes(pet.state))) || pet.state === 'plead') return;
+    const ice = world.steps.find(q => q.id === pet.on); if (ice && ice.said < 1) return;
+    this.tell(this.queue.shift());
+  }
+  render() {}
   say(k, r = k) { this.pet.say(line(k), 3); return r; }
 
   read(raw) {
@@ -37,7 +51,7 @@ class Talk {
   tell(raw) {
     const o = this.read(raw), { world, pet } = this;
     if (pet.treat && !['chat', 'clear'].includes(o.kind) || pet.treat && ['dance', 'hop', 'treat'].includes(o.chat?.[2])) {   // toffee first; new steps wait for her
-      if (o.kind === 'make' && !o.ref) world.spawn(o.el); return this.say('busy');
+      this.queue = []; return this.say('busy');
     }
     const offer = this.offer; this.offer = null;
     const of = k => world.steps.find(s => s.id === pet.on && s.kind === k) || world.steps.filter(s => s.kind === k).pop(), byNum = world.steps.find(s => s.num === o.num);
@@ -56,8 +70,8 @@ class Talk {
         const s = of(o.el); if (s) return go(s);
         this.offer = o.el; return this.say(o.el === 'ice' ? 'noIce' : 'noFire');         // "haan, bana do" is understood next
       }
-      case 'down': pet.goTo('floor'); return this.say('ok', 'down');
-      case 'answer': if (o.no) return this.say('noThanks'); world.spawn(offer); this.say('ok'); return 'make';
+      case 'down': pet.goTo('floor'); return this.say(pet.state === 'jump' ? 'ok' : 'here', 'down');
+      case 'answer': if (o.no) return this.say('ok'); world.spawn(offer); this.say('ok'); return 'make';
       case 'named': return this.say('hello');
       case 'chat': {
         const [, key, act] = o.chat; if (act === 'treat') { pet.startTreat('toSanta'); return 'treat'; } this.say(key);

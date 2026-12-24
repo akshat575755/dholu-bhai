@@ -1,16 +1,16 @@
-# Mishti and Santa, a desktop pet
+# Mishti Ki Masti
 
-A small 3D girl who sits on your windows drinking chai. Jump her onto ice and fire, then let her have a toffee break with Santa. She talks in Hindi.
+A small 3D girl for kids to play with (and grown-ups too). On a computer she sits on your windows. Jump her onto ice and fire, then let her have a toffee break with Santa. She talks in Hindi.
 
 **Play now, nothing to install:** https://akshat575755.github.io/dholu-bhai/
 
 ## How to play
-- **Swipe sideways with two fingers** to make a step, or press **Ice** or **Fire**. Swipes alternate between the two.
+- **Swipe sideways with two fingers** to make a step, or press **Baraf** (ice) or **Aag** (fire). Swipes alternate between the two.
 - **Baraf Ka Dhokha (ice):** cracks after 1 second and breaks at 3. She falls onto a lower fire step if there is one.
 - **Aag Ka Gola (fire):** burns her feet at once, so she jumps off. It burns out after 3 landings.
 - **Toffee break:** after 3 tumbles she is tired. She goes to Santa, eats 3 toffees and won't be disturbed. Then she's ready again.
 - **Tap Santa:** "Ho! Ho! Ho!", and he pulls out a toffee just for you. Tap, lift or throw Mishti.
-- **Drop** takes away the window she is sitting on.
+- **Buttons:** she tells jokes and riddles, dances and chats. She finishes one thing before the next, and asks for patience if you press too much.
 
 ## Run it on a Mac
 1. Install Node.js LTS from nodejs.org.
