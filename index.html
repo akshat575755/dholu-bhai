@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Dholu Bhai</title>
+<meta name="claude:search" content="An interactive demo of a 3D desktop pet: a small boy in a yellow hoodie who sits on windows drinking chai. Drag, minimise or close the window under him and he falls and complains. Draw ice and fire steps with two fingers: ice cracks and breaks after three seconds, fire burns his feet. He answers out loud in Hindi, dances and tells jokes. Poke, lift or throw him. A pretend desktop at dusk over rooftops, like shimeji or a screen mate.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="bubble.css">
+<style>
+:root{color-scheme:light;--ink:#2a1720;--paper:#fffaf0;--plum:#5a2546;--red:#d8433b}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;overflow:hidden;color:var(--ink);background:#f58f6c;font:500 16px/1.45 "Baloo 2",system-ui,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#desk{position:fixed;inset:0;overflow:hidden;user-select:none;-webkit-user-select:none}#desk,#desk *{touch-action:none}
+#desk>svg{position:absolute;inset:0;width:100%;height:100%}
+h1{position:absolute;left:16px;top:10px;margin:0;font-size:32px;line-height:1.05;color:var(--ink)}h1 small{display:block;font-size:16px;font-weight:500;line-height:1.35;margin-top:4px;max-width:30ch}
+.w{position:absolute;background:var(--paper);border:2.5px solid var(--ink);border-radius:12px;overflow:hidden}
+.w header{display:flex;align-items:center;height:44px;padding-left:14px;background:var(--c);font-weight:700;cursor:grab;touch-action:none;border-bottom:2.5px solid var(--ink)}
+.w header span{flex:1}.w header button{width:48px;height:44px;border:0;background:none;font-size:22px;line-height:1}
+.w p,.w ul{margin:0;padding:10px 14px}.w ul{padding-left:32px}
+#dock{position:absolute;left:0;right:0;bottom:0;padding:8px;background:var(--plum);z-index:60;display:grid;gap:8px;justify-content:center;grid-template-columns:minmax(0,560px)}
+#dock form,#dock div{display:flex;gap:6px;justify-content:center}
+#dock button{height:44px;padding:0 13px;border:0;border-radius:10px;background:#8a3d63;color:#fff}#dock button.off{background:none;box-shadow:inset 0 0 0 2px #b96a8d}
+#dock input{flex:1;height:44px;border:0;border-radius:10px;padding:0 14px;background:var(--paper);color:var(--ink);font:500 16px "Baloo 2",system-ui,sans-serif;user-select:text;-webkit-user-select:text}#dock input::placeholder{color:#7d6470}
+#dock :focus-visible{outline-color:#fff}#dock .i{width:44px;padding:0;display:grid;place-items:center;flex:none}#dock [hidden]{display:none}#dock svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#dock #mic{flex:1;display:flex;gap:8px;align-items:center;justify-content:center;background:var(--red);font-weight:700;white-space:nowrap;overflow:hidden}#micT{overflow:hidden;text-overflow:ellipsis}#mic svg{flex:none}#dock #mic.live{background:#fffaf0;color:var(--ink);animation:lv 1.2s infinite}@keyframes lv{50%{box-shadow:0 0 0 5px #ffd34d}}
+#dock #chips{justify-content:flex-start;overflow-x:auto;scrollbar-width:none;margin:0 -8px;padding:0 8px}#chips button{flex:none;background:none;box-shadow:inset 0 0 0 2px #b96a8d}#desk #chips,#desk #chips *{touch-action:pan-x}#dock #snd[aria-pressed=false] .on{display:none}#dock #snd[aria-pressed=true] .no{display:none}
+#dock #pull{background:#ffd34d;color:var(--ink);font-weight:700}#dock #mk{background:#b5ebfa;color:var(--ink);font-weight:700}#dock #mf{background:#ff8a3c;color:var(--ink);font-weight:700}
+</style>
+<main id="desk">
+<svg viewBox="0 0 1200 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<rect width="1200" height="800" fill="#f58f6c"/><rect width="1200" height="330" fill="#f9b08a"/><rect width="1200" height="150" fill="#fcc9a0"/><circle cx="760" cy="430" r="120" fill="#ffe0a3"/>
+<g stroke="#2a1720" stroke-width="1.5" fill="none"><path d="M690 170Q640 330 560 560"/><path d="M480 250Q470 400 420 560"/></g>
+<path d="M690 125l34 45-34 45-34-45z" fill="#d8433b"/><path d="M690 125v90l-34-45z" fill="#fffaf0"/><path d="M480 215l27 36-27 36-27-36z" fill="#23756f"/><path d="M480 215v72l27-36z" fill="#ffd34d"/>
+<path fill="#c9586a" d="M0 560h90v-50h110v50h80v-90h130v70h120v-40h90v60h110v-100h120v80h100v-50h130v70h120v300H0z"/>
+<g fill="#c9586a"><rect x="300" y="425" width="50" height="40" rx="6"/><rect x="800" y="400" width="54" height="42" rx="6"/><path d="M1010 420h3v80h-3zM990 430h44v3h-44zM995 442h34v3h-34z"/></g>
+<path fill="#8a3d63" d="M0 640h140v-60h150v80h110v-50h170v40h130v-70h140v60h150v-40h210v200H0z"/>
+<g fill="#ffd34d"><path d="M170 610h22v28h-22zM230 610h22v28h-22zM440 640h22v26h-22zM740 610h22v28h-22zM1040 640h22v26h-22zM1100 640h22v26h-22z"/></g><path fill="#5a2546" d="M0 720h1200v80H0z"/></svg>
+<h1>Dholu Bhai <small>Swipe two fingers to make a step. Next: <b id="next">ice</b>.</small></h1>
+<div id="dock"><form><button type="button" id="mic" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span id="micT">Talk to Dholu Bhai</span></button><input id="cmd" aria-label="Say something to Dholu Bhai" placeholder="Dholu Bhai, naacho!" autocomplete="off" enterkeyhint="go" hidden><button class="i" id="go" aria-label="Send" hidden><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><button type="button" class="i" id="kb" aria-label="Type instead" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M8 14h8"/></svg></button><button type="button" class="i" id="snd" aria-label="Voice and sound" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="on" d="M16.5 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/><path class="no" d="M17 9.500l5 5M22 9.500l-5 5"/></svg></button></form><div id="chips" role="group" aria-label="Things to say"><button>Baraf pe kood!</button><button>Aag pe kood!</button><button>Naacho!</button><button>Joke sunao</button><button>Kaise ho?</button><button>Isko aag bana do</button><button>Chai piyoge?</button><button>Neeche aao</button></div><div id="tabs"><button id="pull">Drop</button><button id="mk">Ice</button><button id="mf">Fire</button></div></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.min.js"></script><script src="lines.js"></script><script src="pet.js"></script><script src="sound.js"></script><script src="voice.js"></script><script src="steps.js"></script><script src="talk.js"></script>
+<script>{
+const desk = document.getElementById('desk'), dock = document.getElementById('tabs'), bar = document.getElementById('dock').offsetHeight, W = innerWidth, H = innerHeight, w = Math.min(280, W * .7), phone = W < 640;
+const data = [
+  { id: 'notes', name: 'Notes', c: '#ffd34d', html: '<ul><li>Finish test cases</li><li>Drink water</li><li>Ignore Dholu</li></ul>', x: phone ? W * .06 : W * .14, y: H * .36, h: 150 },
+  { id: 'build', name: 'Build', c: '#8fd0c4', html: '<p>42 passed, 1 failed<br>Failure: chair not found</p>', x: phone ? W * .26 : W * .56, y: H * .36 + (phone ? 185 : 90), h: 120 }];
+let z = 1;
+for (const o of data) {
+  const e = o.el = document.createElement('section'); e.className = 'w'; e.style.cssText = `--c:${o.c};width:${w}px;height:${o.h}px`;
+  e.innerHTML = `<header><span>${o.name}</span><button aria-label="Minimise ${o.name}">–</button></header>${o.html}`; desk.append(e);
+  const b = o.tab = document.createElement('button'); b.textContent = o.name; dock.append(b); o.open = true;
+  const place = o.place = () => { e.style.left = o.x + 'px'; e.style.top = o.y + 'px'; e.hidden = !o.open; b.classList.toggle('off', !o.open); b.setAttribute('aria-pressed', o.open); };
+  e.querySelector('button').onclick = () => { o.open = false; place(); }; b.onclick = () => { o.open = !o.open; place(); };
+  const hd = e.querySelector('header'); let d = null;
+  hd.onpointerdown = v => { if (v.target.closest('button')) return; d = { x: v.clientX - o.x, y: v.clientY - o.y }; hd.setPointerCapture(v.pointerId); e.style.zIndex = Math.min(40, ++z); };
+  hd.onpointermove = v => { if (window.world?.active) d = null; if (!d) return; o.x = Math.max(-w * .6, Math.min(innerWidth - w * .4, v.clientX - d.x)); o.y = Math.max(0, Math.min(innerHeight - bar - 50, v.clientY - d.y)); place(); };
+  hd.onpointerup = hd.onpointercancel = () => { d = null; }; place();
+}
+const pet = window.pet = new Pet({ parent: desk, size: phone ? 125 : 150, floor: H - bar });
+const list = () => data.filter(o => o.open).map(o => ({ id: o.id, x: o.x, y: o.y, w }));
+pet.setPlatforms(list()); pet.on = 'notes'; pet.x = data[0].x + w * .5; pet.y = data[0].y;
+const tick = () => { pet.setPlatforms(list()); requestAnimationFrame(tick); }; tick();
+const cmd = document.getElementById('cmd'), nx = document.getElementById('next');
+const world = window.world = new StepWorld(desk, pet, { mouse: e => !e.target.closest('.w,#dock') && e.target !== pet.hit, wheel: e => !e.target.closest('#dock'), next: k => { nx.textContent = k; } });
+document.addEventListener('gesturestart', e => e.preventDefault());
+document.getElementById('mk').onclick = () => world.spawn('ice'); document.getElementById('mf').onclick = () => world.spawn('fire');
+const talk = window.talk = new Talk(world), $ = i => document.getElementById(i), mic = $('mic'), micT = $('micT'), kb = $('kb'), snd = $('snd');
+const typing = v => { cmd.hidden = $('go').hidden = !v; mic.hidden = v; kb.setAttribute('aria-pressed', v); if (v) cmd.focus(); };
+kb.onclick = () => typing(cmd.hidden);
+cmd.form.onsubmit = e => { e.preventDefault(); const t = cmd.value.trim(); cmd.value = ''; cmd.blur(); if (t) talk.tell(t); };
+$('chips').onclick = e => { if (e.target.closest('button')) talk.tell('Dholu Bhai ' + e.target.textContent); };
+snd.onclick = () => { Sound.on = Voice.on = !Sound.on; if (!Voice.on) Voice.hush(); snd.setAttribute('aria-pressed', Sound.on); };
+const ear = window.ear = new Ear({
+  heard: g => { micT.textContent = g[0]; talk.heard(g); },
+  partial: t => { micT.textContent = t; },
+  state: (live, why) => {
+    pet.listening = live; mic.classList.toggle('live', live); mic.setAttribute('aria-pressed', live); micT.textContent = live ? 'Listening… bolo!' : 'Talk to Dholu Bhai';
+    if (why === 'not-allowed' || why === 'service-not-allowed') { pet.say('Mic ki permission do na!', 4); typing(true); } else if (why && why !== 'tap') { pet.say('Mic nahi chal raha. Type karo!', 4); typing(true); }
+  }
+});
+mic.onclick = () => {
+  if (Ear.able) return ear.live ? ear.stop() : ear.start();
+  typing(true); pet.say('Yahan mic band hai. Keyboard wala mic dabao!', 5);   // some apps never give a page the microphone
+};
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (ear.live) ear.stop(); Voice.hush(); } });
+addEventListener('resize', () => { if (document.activeElement !== cmd) pet.floorY = innerHeight - bar; });
+cmd.addEventListener('blur', () => setTimeout(() => { pet.floorY = innerHeight - bar; }, 300));
+addEventListener('pointermove', e => { pet.look = { x: e.clientX, y: e.clientY }; });
+document.getElementById('pull').onclick = () => { const o = data.find(q => q.id === pet.on); if (o) { o.open = false; o.place(); setTimeout(() => { o.open = true; o.place(); }, 5000); } else if (pet.state !== 'fall') pet.poke(); };
+}</script></body></html>
